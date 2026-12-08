@@ -121,45 +121,35 @@ function Segment<T extends string>({ value, onChange, options }: { value: T; onC
   return <div className="segment">{options.map((option) => <button key={option.value} className={value === option.value ? 'active' : ''} onClick={() => onChange(option.value)}>{option.label}</button>)}</div>
 }
 
-function HistoryView({ transactions, categoryOptions, trackerName, onDelete }: { transactions: Transaction[]; categoryOptions: Category[]; trackerName: string; onDelete: (id: string) => void }) {
+function HistoryView({ transactions, categoryOptions, trackers, allTransactions, onDelete }: { transactions: Transaction[]; categoryOptions: Category[]; trackers: Tracker[]; allTransactions: Transaction[]; onDelete: (id: string) => void }) {
   const [period, setPeriod] = useState<HistoryPeriod>('month')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState<'all' | 'expense' | 'income'>('all')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
-  const [exportFrom, setExportFrom] = useState(() => `${today.slice(0, 8)}01`)
+  const [exportFrom, setExportFrom] = useState(() => `${new Date().getMonth() >= 3 ? new Date().getFullYear() : new Date().getFullYear() - 1}-04-01`)
   const [exportTo, setExportTo] = useState(today)
   const filtered = transactions.filter((e) => inPeriod(e.date, period)).filter((e) => categoryFilter === 'all' || e.categoryId === categoryFilter).filter((e) => typeFilter === 'all' || e.type === typeFilter).sort((a, b) => +new Date(b.date) - +new Date(a.date))
   const groups = Object.entries(filtered.reduce<Record<string, Transaction[]>>((acc, item) => { (acc[localDate(new Date(item.date))] ||= []).push(item); return acc }, {}))
   const income = filtered.filter((item) => item.type === 'income').reduce((sum, item) => sum + item.amount, 0)
   const spent = filtered.filter((item) => item.type === 'expense').reduce((sum, item) => sum + item.amount, 0)
-  const exportTransactions = transactions.filter((transaction) => {
+  const exportTransactions = allTransactions.filter((transaction) => {
     const date = localDate(new Date(transaction.date))
     return (!exportFrom || date >= exportFrom) && (!exportTo || date <= exportTo)
   }).sort((a, b) => +new Date(a.date) - +new Date(b.date))
   const exportExcel = async () => {
-    const XLSX = await import('xlsx')
-    const rows = exportTransactions.map((transaction) => ({
-      Date: new Date(transaction.date).toLocaleDateString('en-IN'),
-      Time: new Date(transaction.date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-      Type: transaction.type === 'income' ? 'Credit' : 'Debit',
-      Amount: transaction.amount,
-      Category: categoryFor(transaction.categoryId, categoryOptions).label,
-      Note: transaction.note,
-      'Payment method': transaction.payment,
-    }))
-    const sheet = XLSX.utils.json_to_sheet(rows)
-    sheet['!cols'] = [{ wch: 14 }, { wch: 12 }, { wch: 10 }, { wch: 14 }, { wch: 22 }, { wch: 34 }, { wch: 18 }]
-    const workbook = XLSX.utils.book_new()
-    XLSX.utils.book_append_sheet(workbook, sheet, 'Transactions')
-    XLSX.writeFile(workbook, `${trackerName.replace(/[^a-z0-9]/gi, '-')}-${exportFrom}-to-${exportTo}.xlsx`)
+    const { exportLedger } = await import('./exportLedger')
+    const kindOf = new Map(trackers.map((tracker) => [tracker.id, tracker.kind]))
+    const allOptions = trackers.flatMap((tracker) => tracker.categories)
+    const rows = exportTransactions.map((item) => ({ kind: kindOf.get(item.trackerId), date: localDate(new Date(item.date)), description: item.note || categoryFor(item.categoryId, allOptions).label, income: item.type === 'income' ? item.amount : 0, expense: item.type === 'expense' ? item.amount : 0, payment: item.payment }))
+    await exportLedger({ business: rows.filter((row) => row.kind === 'Business'), personal: rows.filter((row) => row.kind !== 'Business'), filename: `Ledger-${exportFrom}-to-${exportTo}.xlsx` })
   }
   return <section className="view">
     <header className="page-header"><div><p className="eyebrow">Your money</p><h1>Transactions</h1></div>
       <div className="header-actions"><button className={`export-toggle ${exportOpen ? 'active' : ''}`} onClick={() => setExportOpen(!exportOpen)}>Export Excel</button><button className={`icon-button ${filtersOpen ? 'active' : ''}`} aria-label="Filter transactions" onClick={() => setFiltersOpen(!filtersOpen)}><Icon name="filter" /></button></div>
     </header>
     <Segment value={period} onChange={setPeriod} options={[{ value: 'today', label: 'Today' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'all', label: 'All' }]} />
-    {exportOpen && <div className="export-panel"><div><label>From<input type="date" value={exportFrom} max={exportTo} onChange={(event) => setExportFrom(event.target.value)} /></label><label>To<input type="date" value={exportTo} min={exportFrom} onChange={(event) => setExportTo(event.target.value)} /></label></div><button disabled={!exportTransactions.length || !exportFrom || !exportTo} onClick={exportExcel}>Download {exportTransactions.length} rows</button></div>}
+    {exportOpen && <div className="export-panel"><div><label>From<input type="date" value={exportFrom} max={exportTo} onChange={(event) => setExportFrom(event.target.value)} /></label><label>To<input type="date" value={exportTo} min={exportFrom} onChange={(event) => setExportTo(event.target.value)} /></label></div><button disabled={!exportTransactions.length || !exportFrom || !exportTo} onClick={exportExcel}>Download ledger ({exportTransactions.length} rows)</button></div>}
     {filtersOpen && <><div className="type-filter"><button className={typeFilter === 'all' ? 'active' : ''} onClick={() => setTypeFilter('all')}>All</button><button className={typeFilter === 'income' ? 'active income' : ''} onClick={() => setTypeFilter('income')}>Credit</button><button className={typeFilter === 'expense' ? 'active expense' : ''} onClick={() => setTypeFilter('expense')}>Debit</button></div>
       <div className="filter-row"><button className={categoryFilter === 'all' ? 'active' : ''} onClick={() => setCategoryFilter('all')}>All categories</button>
       {categoryOptions.map((c) => <button key={c.id} className={categoryFilter === c.id ? 'active' : ''} onClick={() => setCategoryFilter(c.id)}>{c.label}</button>)}</div></>}
@@ -373,7 +363,7 @@ export default function App() {
   const content = useMemo(() => {
     if (tab === 'add') return <AddView tracker={activeTracker} onSave={(transaction) => { setTransactions((items) => [transaction, ...items]); setTab('history') }} onCategoriesChange={(categories) => setTrackers((items) => items.map((item) => item.id === activeTracker.id ? { ...item, categories } : item))} />
     if (tab === 'analytics') return <AnalyticsView transactions={activeTransactions} tracker={activeTracker} setBudget={(budget) => setTrackers((items) => items.map((item) => item.id === activeTracker.id ? { ...item, budget } : item))} />
-    return <HistoryView transactions={activeTransactions} categoryOptions={activeTracker.categories} trackerName={activeTracker.name} onDelete={(id) => setTransactions((items) => items.filter((transaction) => transaction.id !== id))} />
+    return <HistoryView transactions={activeTransactions} categoryOptions={activeTracker.categories} trackers={trackers} allTransactions={transactions} onDelete={(id) => setTransactions((items) => items.filter((transaction) => transaction.id !== id))} />
   }, [tab, transactions, activeTracker, activeTransactions])
   const createTracker = (tracker: Tracker) => {
     setTrackers((items) => [...items, tracker])

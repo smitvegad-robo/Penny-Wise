@@ -9,35 +9,35 @@ type Tracker = { id: string; name: string; kind: string; color: string; budget: 
 type Transaction = { id: string; amount: number; categoryId: string; note: string; date: string; payment: 'UPI' | 'Cash' | 'Card'; type: 'expense' | 'income'; trackerId: string }
 
 const categories: Category[] = [
-  { id: 'food', label: 'Food', icon: 'food', color: '#ff746c', type: 'expense' },
-  { id: 'transport', label: 'Transport', icon: 'transport', color: '#51d8c5', type: 'expense' },
-  { id: 'shopping', label: 'Shopping', icon: 'shopping', color: '#b59cff', type: 'expense' },
-  { id: 'bills', label: 'Bills', icon: 'bills', color: '#f4bd63', type: 'expense' },
-  { id: 'health', label: 'Health', icon: 'health', color: '#61b6ff', type: 'expense' },
-  { id: 'entertainment', label: 'Fun', icon: 'entertainment', color: '#ff8fc3', type: 'expense' },
-  { id: 'other', label: 'Other', icon: 'other', color: '#a6adbb', type: 'expense' },
+  { id: 'food', label: 'Food', icon: 'food', color: '#ff5a3d', type: 'expense' },
+  { id: 'transport', label: 'Transport', icon: 'transport', color: '#ff9d2e', type: 'expense' },
+  { id: 'shopping', label: 'Shopping', icon: 'shopping', color: '#b05cff', type: 'expense' },
+  { id: 'bills', label: 'Bills', icon: 'bills', color: '#e03aa8', type: 'expense' },
+  { id: 'health', label: 'Health', icon: 'health', color: '#6a5cff', type: 'expense' },
+  { id: 'entertainment', label: 'Fun', icon: 'entertainment', color: '#ff4f9a', type: 'expense' },
+  { id: 'other', label: 'Other', icon: 'other', color: '#a79bc4', type: 'expense' },
 ]
 const incomeCategories: Category[] = [
-  { id: 'sales', label: 'Sales', icon: 'analytics', color: '#60dec9', type: 'income' },
-  { id: 'salary', label: 'Salary', icon: 'wallet', color: '#71c7ff', type: 'income' },
-  { id: 'freelance', label: 'Freelance', icon: 'bills', color: '#b59cff', type: 'income' },
-  { id: 'investment', label: 'Returns', icon: 'analytics', color: '#f4bd63', type: 'income' },
-  { id: 'other-income', label: 'Other', icon: 'other', color: '#a6adbb', type: 'income' },
+  { id: 'sales', label: 'Sales', icon: 'analytics', color: '#ff7a2f', type: 'income' },
+  { id: 'salary', label: 'Salary', icon: 'wallet', color: '#8f7bff', type: 'income' },
+  { id: 'freelance', label: 'Freelance', icon: 'bills', color: '#b05cff', type: 'income' },
+  { id: 'investment', label: 'Returns', icon: 'analytics', color: '#e03aa8', type: 'income' },
+  { id: 'other-income', label: 'Other', icon: 'other', color: '#a79bc4', type: 'income' },
 ]
 const businessCategories: Category[] = [
-  { id: 'material-purchase', label: 'Material purchase', icon: 'shopping', color: '#ff746c', type: 'expense' },
-  { id: 'transport', label: 'Transport', icon: 'transport', color: '#51d8c5', type: 'expense' },
-  { id: 'bills', label: 'Bills', icon: 'bills', color: '#f4bd63', type: 'expense' },
-  { id: 'customer-payment', label: 'Customer payment', icon: 'wallet', color: '#60dec9', type: 'income' },
-  { id: 'sales', label: 'Sales', icon: 'analytics', color: '#71c7ff', type: 'income' },
+  { id: 'material-purchase', label: 'Material purchase', icon: 'shopping', color: '#ff5a3d', type: 'expense' },
+  { id: 'transport', label: 'Transport', icon: 'transport', color: '#ff9d2e', type: 'expense' },
+  { id: 'bills', label: 'Bills', icon: 'bills', color: '#e03aa8', type: 'expense' },
+  { id: 'customer-payment', label: 'Customer payment', icon: 'wallet', color: '#ff7a2f', type: 'income' },
+  { id: 'sales', label: 'Sales', icon: 'analytics', color: '#8f7bff', type: 'income' },
 ]
 const allCategories = [...categories, ...incomeCategories, ...businessCategories]
 const defaultCategories = (kind: string) => (kind === 'Business' ? businessCategories : [...categories, ...incomeCategories]).map((category) => ({ ...category }))
 const starterTrackers: Tracker[] = [
-  { id: 'personal', name: 'Personal', kind: 'Personal', color: '#60dec9', budget: 12000, categories: defaultCategories('Personal') },
-  { id: 'business', name: 'My Business', kind: 'Business', color: '#b59cff', budget: 50000, categories: defaultCategories('Business') },
+  { id: 'personal', name: 'Personal', kind: 'Personal', color: '#ff7a2f', budget: 12000, categories: defaultCategories('Personal') },
+  { id: 'business', name: 'My Business', kind: 'Business', color: '#b05cff', budget: 50000, categories: defaultCategories('Business') },
 ]
-const trackerColors = ['#60dec9', '#b59cff', '#71c7ff', '#f4bd63', '#ff8fc3', '#ff746c']
+const trackerColors = ['#ff7a2f', '#b05cff', '#8f7bff', '#e03aa8', '#ff4f9a', '#ff5a3d']
 
 const now = new Date()
 const today = localDate(now)
@@ -45,6 +45,16 @@ const starterTransactions: Transaction[] = [{
   id: 'welcome-expense', amount: 681, categoryId: 'transport', note: 'Morning commute',
   date: new Date(new Date().setHours(8, 55, 0, 0)).toISOString(), payment: 'UPI', type: 'expense', trackerId: 'personal',
 }]
+
+const legacy: Record<string, string> = { '#ff746c': '#ff5a3d', '#51d8c5': '#ff9d2e', '#b59cff': '#b05cff', '#f4bd63': '#e03aa8', '#61b6ff': '#6a5cff', '#ff8fc3': '#ff4f9a', '#a6adbb': '#a79bc4', '#60dec9': '#ff7a2f', '#71c7ff': '#8f7bff' }
+const recolor = (c: string) => legacy[c] ?? c
+
+function dayLabel(day: string) {
+  const d = new Date(`${day}T12:00:00`)
+  const text = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  const diff = Math.round((+new Date(`${today}T12:00:00`) - +d) / 864e5)
+  return diff === 0 ? `Today, ${text}` : diff === 1 ? `Yesterday, ${text}` : text
+}
 
 function localDate(date: Date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
@@ -120,6 +130,7 @@ function HistoryView({ transactions, categoryOptions, trackerName, onDelete }: {
   const [exportFrom, setExportFrom] = useState(() => `${today.slice(0, 8)}01`)
   const [exportTo, setExportTo] = useState(today)
   const filtered = transactions.filter((e) => inPeriod(e.date, period)).filter((e) => categoryFilter === 'all' || e.categoryId === categoryFilter).filter((e) => typeFilter === 'all' || e.type === typeFilter).sort((a, b) => +new Date(b.date) - +new Date(a.date))
+  const groups = Object.entries(filtered.reduce<Record<string, Transaction[]>>((acc, item) => { (acc[localDate(new Date(item.date))] ||= []).push(item); return acc }, {}))
   const income = filtered.filter((item) => item.type === 'income').reduce((sum, item) => sum + item.amount, 0)
   const spent = filtered.filter((item) => item.type === 'expense').reduce((sum, item) => sum + item.amount, 0)
   const exportTransactions = transactions.filter((transaction) => {
@@ -152,18 +163,17 @@ function HistoryView({ transactions, categoryOptions, trackerName, onDelete }: {
     {filtersOpen && <><div className="type-filter"><button className={typeFilter === 'all' ? 'active' : ''} onClick={() => setTypeFilter('all')}>All</button><button className={typeFilter === 'income' ? 'active income' : ''} onClick={() => setTypeFilter('income')}>Credit</button><button className={typeFilter === 'expense' ? 'active expense' : ''} onClick={() => setTypeFilter('expense')}>Debit</button></div>
       <div className="filter-row"><button className={categoryFilter === 'all' ? 'active' : ''} onClick={() => setCategoryFilter('all')}>All categories</button>
       {categoryOptions.map((c) => <button key={c.id} className={categoryFilter === c.id ? 'active' : ''} onClick={() => setCategoryFilter(c.id)}>{c.label}</button>)}</div></>}
-    <div className="section-title"><span>{period === 'today' ? 'Today' : 'Recent activity'}</span><strong>{filtered.length} entries</strong></div>
-    <div className="expense-list">
-      {filtered.length ? filtered.map((transaction) => {
+    {filtered.length ? groups.map(([day, items]) => <div key={day}>
+      <div className="section-title"><span>{dayLabel(day)}</span><strong>{items.length} {items.length === 1 ? 'entry' : 'entries'}</strong></div>
+      <div className="expense-list">{items.map((transaction) => {
         const category = categoryFor(transaction.categoryId, categoryOptions)
         return <article className="expense-row" key={transaction.id}>
           <span className="category-icon" style={{ '--category': category.color } as React.CSSProperties}><Icon name={category.icon} /></span>
-          <div className="expense-copy"><strong>{category.label}</strong><span>{transaction.note || transaction.payment}</span></div>
+          <div className="expense-copy"><strong>{category.label} <small className="pay-mode">({transaction.payment})</small></strong>{transaction.note && <span>{transaction.note}</span>}</div>
           <div className={`expense-amount ${transaction.type}`}><strong>{transaction.type === 'income' ? '+' : '−'}{money(transaction.amount)}</strong><span>{new Date(transaction.date).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</span></div>
           <button className="delete-button" aria-label={`Delete ${category.label} transaction`} onClick={() => onDelete(transaction.id)}>×</button>
         </article>
-      }) : <div className="empty-state"><span><Icon name="history" size={28} /></span><h2>No transactions here</h2><p>Try another filter or add your first entry.</p></div>}
-    </div>
+      })}</div></div>) : <div className="empty-state"><span><Icon name="history" size={28} /></span><h2>No transactions here</h2><p>Try another filter or add your first entry.</p></div>}
     <aside className="flow-summary"><div><span>Credit</span><strong className="income">+{money(income)}</strong></div><div><span>Debit</span><strong>−{money(spent)}</strong></div><div><span>Net balance</span><strong className={income - spent >= 0 ? 'income' : ''}>{money(income - spent)}</strong></div></aside>
   </section>
 }
@@ -233,6 +243,7 @@ function AnalyticsView({ transactions, tracker, setBudget }: { transactions: Tra
   const [period, setPeriod] = useState<Period>('month')
   const debitCategories = tracker.categories.filter((category) => category.type === 'expense')
   const [chartCategory, setChartCategory] = useState('all')
+  const [hover, setHover] = useState<string | null>(null)
   const filtered = transactions.filter((e) => inPeriod(e.date, period))
   const expenses = filtered.filter((item) => item.type === 'expense')
   const income = filtered.filter((item) => item.type === 'income').reduce((sum, item) => sum + item.amount, 0)
@@ -242,17 +253,18 @@ function AnalyticsView({ transactions, tracker, setBudget }: { transactions: Tra
   const used = tracker.budget ? Math.min(100, Math.round(total / tracker.budget * 100)) : 0
   const selectedCategory = breakdown.find((category) => category.id === chartCategory)
   const chartTotal = selectedCategory?.amount ?? total
-  const pieGradient = (() => {
-    if (!total) return 'conic-gradient(#252a2f 0deg 360deg)'
-    let cursor = 0
-    const segments = breakdown.map((category) => {
-      const start = cursor
-      cursor += category.amount / total * 360
-      const color = chartCategory === 'all' || chartCategory === category.id ? category.color : '#252a2f'
-      return `${color} ${start}deg ${Math.max(start, cursor - 1.5)}deg, #090b0d ${Math.max(start, cursor - 1.5)}deg ${cursor}deg`
-    })
-    return `conic-gradient(from -28deg, ${segments.join(', ')})`
-  })()
+  const maxAmount = Math.max(...breakdown.map((c) => c.amount), 1)
+  const pt = (angle: number, radius: number) => `${150 + Math.cos(angle) * radius} ${150 + Math.sin(angle) * radius}`
+  let cursor = -Math.PI / 2
+  const wedges = breakdown.map((c) => {
+    const span = c.amount / Math.max(total, 1) * Math.PI * 2
+    const a0 = cursor + 0.025, a1 = cursor + span - 0.025
+    cursor += span
+    const r = 66 + 68 * Math.sqrt(c.amount / maxAmount), big = a1 - a0 > Math.PI ? 1 : 0
+    return { ...c, mid: (a0 + a1) / 2, d: `M${pt(a0, 46)} L${pt(a0, r)} A${r} ${r} 0 ${big} 1 ${pt(a1, r)} L${pt(a1, 46)} A46 46 0 ${big} 0 ${pt(a0, 46)}Z` }
+  })
+  const focusId = hover ?? (chartCategory !== 'all' ? chartCategory : null)
+  const focus = breakdown.find((c) => c.id === focusId)
   return <section className="view">
     <header className="page-header"><div><p className="eyebrow">Overview</p><h1>Spending</h1></div></header>
     <Segment value={period} onChange={setPeriod} options={[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }]} />
@@ -262,12 +274,21 @@ function AnalyticsView({ transactions, tracker, setBudget }: { transactions: Tra
     <div className="trend-card">
       <div className="card-heading"><div><span>Debit distribution</span><strong>{selectedCategory?.label ?? 'All categories'}</strong></div><span>{money(chartTotal)}</span></div>
       <div className="pie-layout">
-        <button className="donut-chart" style={{ background: pieGradient }} onClick={() => setChartCategory('all')} aria-label="Show all debit categories">
-          <span><small>{selectedCategory ? `${Math.round(selectedCategory.amount / Math.max(total, 1) * 100)}%` : 'Total'}</small><strong>{money(chartTotal)}</strong><em>{period}</em></span>
-        </button>
+        {wedges.length ? <svg className="polar-chart" viewBox="-14 -14 328 328" role="img" aria-label="Debit distribution by category">
+          <defs>{wedges.map((c) => <radialGradient key={c.id} id={`g-${c.id}`} gradientUnits="userSpaceOnUse" cx="150" cy="150" r="140"><stop offset="0.3" stopColor={c.color} stopOpacity=".3" /><stop offset="1" stopColor={c.color} /></radialGradient>)}</defs>
+          <circle cx="150" cy="150" r="142" className="polar-ring" />
+          {wedges.map((c) => {
+            const on = focusId === c.id
+            return <path key={c.id} d={c.d} fill={`url(#g-${c.id})`} tabIndex={0} aria-label={`${c.label} ${money(c.amount)}`} className={`wedge ${on ? 'on' : ''} ${focusId && !on ? 'dim' : ''}`}
+              style={on ? { transform: `translate(${Math.cos(c.mid) * 14}px, ${Math.sin(c.mid) * 14}px) scale(1.07)`, filter: `drop-shadow(0 4px 14px ${c.color})` } : undefined}
+              onMouseEnter={() => setHover(c.id)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(c.id)} onBlur={() => setHover(null)} onClick={() => setChartCategory(chartCategory === c.id ? 'all' : c.id)} />
+          })}
+          <text x="150" y="146" textAnchor="middle" className="polar-small">{focus ? `${focus.label} ${Math.round(focus.amount / Math.max(total, 1) * 100)}%` : 'Total'}</text>
+          <text x="150" y="166" textAnchor="middle" className="polar-big">{money(focus?.amount ?? total)}</text>
+        </svg> : <div className="empty-inline">Add a debit to see your chart.</div>}
         <div className="pie-legend">
-          <button className={chartCategory === 'all' ? 'active' : ''} onClick={() => setChartCategory('all')}><i style={{ background: 'linear-gradient(135deg, #ff746c, #b59cff, #60dec9)' }} /><span><strong>All categories</strong><small>{money(total)}</small></span></button>
-          {breakdown.map((category) => <button key={category.id} className={chartCategory === category.id ? 'active' : ''} onClick={() => setChartCategory(category.id)}><i style={{ background: category.color }} /><span><strong>{category.label}</strong><small>{Math.round(category.amount / Math.max(total, 1) * 100)}% · {money(category.amount)}</small></span></button>)}
+          <button className={chartCategory === 'all' ? 'active' : ''} onClick={() => setChartCategory('all')}><i style={{ background: 'linear-gradient(135deg, #ff5a3d, #b05cff, #ff7a2f)' }} /><span><strong>All categories</strong><small>{money(total)}</small></span></button>
+          {breakdown.map((category) => <button key={category.id} className={focusId === category.id ? 'active' : ''} onMouseEnter={() => setHover(category.id)} onMouseLeave={() => setHover(null)} onClick={() => setChartCategory(chartCategory === category.id ? 'all' : category.id)}><i style={{ background: category.color }} /><span><strong>{category.label}</strong><small>{Math.round(category.amount / Math.max(total, 1) * 100)}% · {money(category.amount)}</small></span></button>)}
         </div>
       </div>
     </div>
@@ -328,8 +349,8 @@ export default function App() {
       const saved = localStorage.getItem('pennywise-trackers')
       if (!saved) return starterTrackers
       return JSON.parse(saved).map((tracker: Omit<Tracker, 'categories'> & { categories?: Category[] }) => ({
-        ...tracker,
-        categories: tracker.categories?.length ? tracker.categories : defaultCategories(tracker.kind),
+        ...tracker, color: recolor(tracker.color),
+        categories: (tracker.categories?.length ? tracker.categories : defaultCategories(tracker.kind)).map((c) => ({ ...c, color: recolor(c.color) })),
       }))
     } catch { return starterTrackers }
   })
@@ -362,7 +383,7 @@ export default function App() {
   }
   return <main className="app-shell">
     <AppNav tab={tab} setTab={setTab} />
-    <div className="content-shell"><WorkspaceBar trackers={trackers} activeId={activeTracker.id} onSelect={setActiveTrackerId} onAdd={() => setDialogOpen(true)} />{content}</div>
+    <div className={`content-shell ${tab === 'add' ? 'add-mode' : ''}`}><WorkspaceBar trackers={trackers} activeId={activeTracker.id} onSelect={setActiveTrackerId} onAdd={() => setDialogOpen(true)} />{content}</div>
     {dialogOpen && <NewTrackerDialog onClose={() => setDialogOpen(false)} onCreate={createTracker} />}
   </main>
 }

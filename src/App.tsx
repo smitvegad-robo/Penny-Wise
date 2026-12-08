@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import './dashboard.css'
 
-type Tab = 'history' | 'add' | 'analytics'
+type Tab = 'dashboard' | 'add' | 'history' | 'analytics'
 type Period = 'week' | 'month' | 'year'
 type HistoryPeriod = 'today' | 'week' | 'month' | 'all'
-type IconName = 'history' | 'plus' | 'analytics' | 'food' | 'transport' | 'shopping' | 'bills' | 'health' | 'entertainment' | 'other' | 'filter' | 'back' | 'calendar' | 'wallet'
+type IconName = 'history' | 'plus' | 'analytics' | 'dashboard' | 'food' | 'transport' | 'shopping' | 'bills' | 'health' | 'entertainment' | 'other' | 'filter' | 'back' | 'calendar' | 'wallet'
 type Category = { id: string; label: string; icon: IconName; color: string; type: 'expense' | 'income' }
 type Tracker = { id: string; name: string; kind: string; color: string; budget: number; categories: Category[] }
 type Transaction = { id: string; amount: number; categoryId: string; note: string; date: string; payment: 'UPI' | 'Cash' | 'Card'; type: 'expense' | 'income'; trackerId: string }
@@ -66,11 +67,17 @@ function money(value: number, decimals = false) {
   }).format(value)
 }
 
+function fyStart() {
+  const d = new Date()
+  return new Date(d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1, 3, 1)
+}
+
 function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, ReactNode> = {
     history: <><path d="M5 6h14M5 12h14M5 18h14" /><path d="M3 6h.01M3 12h.01M3 18h.01" /></>,
     plus: <><circle cx="12" cy="12" r="8" /><path d="M12 8v8M8 12h8" /></>,
     analytics: <><path d="M4 19V9M10 19V5M16 19v-7M22 19V3" /><path d="M2 19h22" /></>,
+    dashboard: <><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="5" rx="2" /><rect x="13" y="10" width="8" height="11" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /></>,
     food: <><path d="M7 3v8M4 3v5c0 2 1.3 3 3 3s3-1 3-3V3M7 11v10" /><path d="M16 3c-2 2-3 5-3 8h4v10M17 3v8" /></>,
     transport: <><path d="M5 17h14l-1-7-2-3H8l-2 3-1 7Z" /><path d="M7 10h10M8 17v2M16 17v2" /><circle cx="8" cy="14" r=".7" fill="currentColor" /><circle cx="16" cy="14" r=".7" fill="currentColor" /></>,
     shopping: <><path d="M5 8h14l-1 13H6L5 8Z" /><path d="M9 10V6a3 3 0 0 1 6 0v4" /></>,
@@ -105,8 +112,9 @@ function inPeriod(dateString: string, period: HistoryPeriod | Period) {
 
 function AppNav({ tab, setTab }: { tab: Tab; setTab: (tab: Tab) => void }) {
   const items: { id: Tab; label: string; icon: IconName }[] = [
-    { id: 'history', label: 'History', icon: 'history' },
+    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
     { id: 'add', label: 'Add entry', icon: 'plus' },
+    { id: 'history', label: 'History', icon: 'history' },
     { id: 'analytics', label: 'Insights', icon: 'analytics' },
   ]
   return <nav className="app-nav" aria-label="Primary navigation">
@@ -119,6 +127,91 @@ function AppNav({ tab, setTab }: { tab: Tab; setTab: (tab: Tab) => void }) {
 
 function Segment<T extends string>({ value, onChange, options }: { value: T; onChange: (value: T) => void; options: { value: T; label: string }[] }) {
   return <div className="segment">{options.map((option) => <button key={option.value} className={value === option.value ? 'active' : ''} onClick={() => onChange(option.value)}>{option.label}</button>)}</div>
+}
+
+function DashboardView({ trackers, transactions }: { trackers: Tracker[]; transactions: Transaction[] }) {
+  const start = fyStart()
+  const fyLabel = `FY ${start.getFullYear()}-${String(start.getFullYear() + 1).slice(2)}`
+  const inFY = transactions.filter((t) => new Date(t.date) >= start)
+  const kindOf = new Map(trackers.map((t) => [t.id, t.kind]))
+  const sum = (items: Transaction[], type: Transaction['type']) => items.filter((i) => i.type === type).reduce((s, i) => s + i.amount, 0)
+  const biz = inFY.filter((t) => kindOf.get(t.trackerId) === 'Business')
+  const per = inFY.filter((t) => kindOf.get(t.trackerId) !== 'Business')
+  const bizIn = sum(biz, 'income'), bizOut = sum(biz, 'expense')
+  const perIn = sum(per, 'income'), perOut = sum(per, 'expense')
+  const totalIn = bizIn + perIn, totalOut = bizOut + perOut, net = totalIn - totalOut
+  const pct = (a: number, b: number) => `${Math.round(a / Math.max(b, 1) * 100)}%`
+  const bizMax = Math.max(bizIn, bizOut, 1), perMax = Math.max(perIn, perOut, 1)
+  const spend = new Map<string, { label: string; color: string; amount: number }>()
+  inFY.filter((t) => t.type === 'expense').forEach((t) => {
+    const tracker = trackers.find((x) => x.id === t.trackerId)
+    const c = categoryFor(t.categoryId, tracker?.categories)
+    const entry = spend.get(c.label) ?? { label: c.label, color: c.color, amount: 0 }
+    entry.amount += t.amount
+    spend.set(c.label, entry)
+  })
+  const top = [...spend.values()].sort((a, b) => b.amount - a.amount).slice(0, 5)
+  const topMax = Math.max(...top.map((c) => c.amount), 1)
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(new Date().getFullYear(), new Date().getMonth() - 5 + i, 1)
+    const value = transactions.filter((t) => { const x = new Date(t.date); return x.getFullYear() === d.getFullYear() && x.getMonth() === d.getMonth() }).reduce((s, t) => s + (t.type === 'income' ? t.amount : -t.amount), 0)
+    return { label: d.toLocaleDateString('en-IN', { month: 'short' }), value }
+  })
+  const monthMax = Math.max(...months.map((m) => Math.abs(m.value)), 1)
+  return <section className="view">
+    <header className="page-header"><div><p className="eyebrow">Overview</p><h1>Dashboard</h1></div><span className="db-label">{fyLabel}</span></header>
+    <div className="db-hero">
+      <div className="db-label">Net this year</div>
+      <div className={`db-big ${net >= 0 ? 'db-g' : 'db-r'}`}>{money(net)}</div>
+      <div className="db-sub">Business + Personal books</div>
+      <div className="db-row" style={{ marginTop: 12 }}>
+        <div><div className="db-label">Income</div><strong>{money(totalIn)}</strong></div>
+        <div style={{ textAlign: 'right' }}><div className="db-label">Expense</div><strong className="db-r">{money(totalOut)}</strong></div>
+      </div>
+    </div>
+    <div className="db-grid">
+      <div className="db-card">
+        <div className="db-label">Business</div>
+        <div className={`db-val ${bizIn - bizOut >= 0 ? 'db-g' : 'db-r'}`}>{money(bizIn - bizOut)}</div>
+        <div className="db-small">Income {money(bizIn)}</div>
+        <div className="db-bar"><i style={{ width: pct(bizIn, bizMax), background: '#a78bfa' }} /></div>
+        <div className="db-small">Expense {money(bizOut)}</div>
+        <div className="db-bar"><i style={{ width: pct(bizOut, bizMax), background: '#ff5c93' }} /></div>
+      </div>
+      <div className="db-card">
+        <div className="db-label">Personal</div>
+        <div className={`db-val ${perIn - perOut >= 0 ? 'db-g' : 'db-r'}`}>{money(perIn - perOut)}</div>
+        <div className="db-small">Income {money(perIn)}</div>
+        <div className="db-bar"><i style={{ width: pct(perIn, perMax), background: '#a78bfa' }} /></div>
+        <div className="db-small">Expense {money(perOut)}</div>
+        <div className="db-bar"><i style={{ width: pct(perOut, perMax), background: '#ff5c93' }} /></div>
+      </div>
+    </div>
+    <div className="db-card">
+      <div className="db-label">Monthly net, last 6 months</div>
+      <div className="db-months">{months.map((m, i) => <div key={i}><div className="db-col"><i className={m.value >= 0 ? 'up' : 'down'} style={{ height: `${Math.round(Math.abs(m.value) / monthMax * 40)}px` }} /></div><small>{m.label}</small></div>)}</div>
+    </div>
+    <div className="db-card">
+      <div className="db-label" style={{ marginBottom: 8 }}>Your books this year</div>
+      {trackers.map((t) => {
+        const items = inFY.filter((x) => x.trackerId === t.id)
+        const n = sum(items, 'income') - sum(items, 'expense')
+        return <div className="db-book" key={t.id}><span><i className="db-dot" style={{ background: t.color }} />{t.name}</span><strong className={n >= 0 ? 'db-g' : 'db-r'}>{money(n)}</strong></div>
+      })}
+    </div>
+    <div className="db-card">
+      <div className="db-label" style={{ marginBottom: 8 }}>Top spending this year</div>
+      {top.length ? top.map((c) => <div key={c.label} style={{ marginBottom: 8 }}>
+        <div className="db-row"><span>{c.label}</span><span>{money(c.amount)}</span></div>
+        <div className="db-bar"><i style={{ width: pct(c.amount, topMax), background: c.color }} /></div>
+      </div>) : <div className="db-sub">Add a debit to see your top spending.</div>}
+    </div>
+    <div className="db-grid">
+      <div className="db-card db-soon"><div className="db-label">Stock market</div><div className="db-sub" style={{ marginTop: 6 }}>Coming soon</div></div>
+      <div className="db-card db-soon"><div className="db-label">Savings</div><div className="db-sub" style={{ marginTop: 6 }}>Coming soon</div></div>
+      <div className="db-card db-soon"><div className="db-label">Investments</div><div className="db-sub" style={{ marginTop: 6 }}>Coming soon</div></div>
+    </div>
+  </section>
 }
 
 function HistoryView({ transactions, categoryOptions, trackers, allTransactions, onDelete }: { transactions: Transaction[]; categoryOptions: Category[]; trackers: Tracker[]; allTransactions: Transaction[]; onDelete: (id: string) => void }) {
@@ -229,7 +322,15 @@ function AddView({ tracker, onSave, onCategoriesChange }: { tracker: Tracker; on
   </section>
 }
 
-function AnalyticsView({ transactions, tracker, setBudget }: { transactions: Transaction[]; tracker: Tracker; setBudget: (value: number) => void }) {
+function AnalyticsView({ transactions: allTransactions, trackers, initialId, setBudget }: { transactions: Transaction[]; trackers: Tracker[]; initialId: string; setBudget: (id: string, value: number) => void }) {
+  const [bookId, setBookId] = useState(initialId)
+  useEffect(() => setBookId(initialId), [initialId])
+  const isAll = bookId === 'all'
+  const found = trackers.find((t) => t.id === bookId) ?? trackers[0]
+  const tracker: Tracker = isAll
+    ? { id: 'all', name: 'All books', kind: 'All', color: '#ff7a2f', budget: trackers.reduce((s, t) => s + t.budget, 0), categories: trackers.flatMap((t) => t.categories).filter((c, i, a) => a.findIndex((x) => x.id === c.id) === i) }
+    : found
+  const transactions = isAll ? allTransactions : allTransactions.filter((t) => t.trackerId === tracker.id)
   const [period, setPeriod] = useState<Period>('month')
   const debitCategories = tracker.categories.filter((category) => category.type === 'expense')
   const [chartCategory, setChartCategory] = useState('all')
@@ -257,9 +358,13 @@ function AnalyticsView({ transactions, tracker, setBudget }: { transactions: Tra
   const focus = breakdown.find((c) => c.id === focusId)
   return <section className="view">
     <header className="page-header"><div><p className="eyebrow">Overview</p><h1>Spending</h1></div></header>
+    <div className="filter-row">
+      <button className={isAll ? 'active' : ''} onClick={() => { setBookId('all'); setChartCategory('all') }}>All books</button>
+      {trackers.map((t) => <button key={t.id} className={bookId === t.id ? 'active' : ''} onClick={() => { setBookId(t.id); setChartCategory('all') }}>{t.name}</button>)}
+    </div>
     <Segment value={period} onChange={setPeriod} options={[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }]} />
     <div className="metric-grid three"><article><span>Credit</span><strong className="income">{money(income)}</strong></article><article><span>Debit</span><strong>{money(total)}</strong></article><article><span>Net cashflow</span><strong className={income - total >= 0 ? 'income' : ''}>{money(income - total)}</strong></article></div>
-    <div className="budget-card"><div><span>{tracker.name} monthly budget</span><label>₹<input type="number" min="0" value={tracker.budget} onChange={(e) => setBudget(Number(e.target.value))} aria-label="Monthly budget" /></label></div>
+    <div className="budget-card"><div><span>{tracker.name} monthly budget</span><label>₹<input type="number" min="0" value={tracker.budget} readOnly={isAll} onChange={(e) => { if (!isAll) setBudget(tracker.id, Number(e.target.value)) }} aria-label="Monthly budget" /></label></div>
       <div className="progress"><span style={{ width: `${used}%` }} /></div><p>{used}% used · {money(budgetLeft)} remaining</p></div>
     <div className="trend-card">
       <div className="card-heading"><div><span>Debit distribution</span><strong>{selectedCategory?.label ?? 'All categories'}</strong></div><span>{money(chartTotal)}</span></div>
@@ -333,7 +438,7 @@ function NewTrackerDialog({ onClose, onCreate }: { onClose: () => void; onCreate
 }
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>('history')
+  const [tab, setTab] = useState<Tab>('dashboard')
   const [trackers, setTrackers] = useState<Tracker[]>(() => {
     try {
       const saved = localStorage.getItem('pennywise-trackers')
@@ -360,11 +465,13 @@ export default function App() {
   useEffect(() => localStorage.setItem('pennywise-trackers', JSON.stringify(trackers)), [trackers])
   useEffect(() => localStorage.setItem('pennywise-transactions', JSON.stringify(transactions)), [transactions])
   useEffect(() => localStorage.setItem('pennywise-active-tracker', activeTrackerId), [activeTrackerId])
-  const content = useMemo(() => {
-    if (tab === 'add') return <AddView tracker={activeTracker} onSave={(transaction) => { setTransactions((items) => [transaction, ...items]); setTab('history') }} onCategoriesChange={(categories) => setTrackers((items) => items.map((item) => item.id === activeTracker.id ? { ...item, categories } : item))} />
-    if (tab === 'analytics') return <AnalyticsView transactions={activeTransactions} tracker={activeTracker} setBudget={(budget) => setTrackers((items) => items.map((item) => item.id === activeTracker.id ? { ...item, budget } : item))} />
-    return <HistoryView transactions={activeTransactions} categoryOptions={activeTracker.categories} trackers={trackers} allTransactions={transactions} onDelete={(id) => setTransactions((items) => items.filter((transaction) => transaction.id !== id))} />
-  }, [tab, transactions, activeTracker, activeTransactions])
+  const content = tab === 'dashboard'
+    ? <DashboardView trackers={trackers} transactions={transactions} />
+    : tab === 'add'
+      ? <AddView tracker={activeTracker} onSave={(transaction) => { setTransactions((items) => [transaction, ...items]); setTab('history') }} onCategoriesChange={(categories) => setTrackers((items) => items.map((item) => item.id === activeTracker.id ? { ...item, categories } : item))} />
+      : tab === 'analytics'
+        ? <AnalyticsView transactions={transactions} trackers={trackers} initialId={activeTracker.id} setBudget={(id, budget) => setTrackers((items) => items.map((item) => item.id === id ? { ...item, budget } : item))} />
+        : <HistoryView transactions={activeTransactions} categoryOptions={activeTracker.categories} trackers={trackers} allTransactions={transactions} onDelete={(id) => setTransactions((items) => items.filter((transaction) => transaction.id !== id))} />
   const createTracker = (tracker: Tracker) => {
     setTrackers((items) => [...items, tracker])
     setActiveTrackerId(tracker.id)
